@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>نسخة تجريبية - الصيدليات</title>
+<title>إدارة الصيدليات</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <meta name="theme-color" content="#0e1a17">
@@ -53,7 +53,7 @@ nav button{flex:1;min-width:70px;background:transparent;color:var(--mu);font-siz
 </head>
 <body>
 <div id="toast"></div>
-<header><div style="display:flex;align-items:center;gap:10px"><button class="sec" id="mb" data-a="menu" style="display:none;padding:6px 11px;font-size:18px">☰</button><img id="hl" class="lg" alt=""><div><h1 id="phn">نسخة تجريبية</h1><small id="who"></small></div></div><button class="sec" id="lo" data-a="logout" style="display:none">خروج</button></header>
+<header><div style="display:flex;align-items:center;gap:10px"><button class="sec" id="mb" data-a="menu" style="display:none;padding:6px 11px;font-size:18px">☰</button><img id="hl" class="lg" alt=""><div><h1 id="phn">بيانات تسجيل الدخول</h1><small id="who"></small></div></div><button class="sec" id="lo" data-a="logout" style="display:none">خروج</button></header>
 <div id="bkbar" style="display:none;padding:8px 16px 0;max-width:640px;margin:auto"><button class="sec" data-a="back">→ رجوع</button></div>
 <div id="pushbar" style="display:none;max-width:640px;margin:8px auto 0;padding:0 14px"></div>
 <main id="v"></main>
@@ -62,8 +62,8 @@ nav button{flex:1;min-width:70px;background:transparent;color:var(--mu);font-siz
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const GEN="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231f2d28'/%3E%3Cpath d='M40 20h20v20h20v20H60v20H40V60H20V40h20z' fill='%233cc79a'/%3E%3C/svg%3E";let LOGO=GEN,PN="الصيدلية";
-function brand(n,l){PN=n||"الصيدلية";LOGO=l||GEN;document.getElementById("hl").src=LOGO;document.getElementById("phn").textContent=n||"نسخة تجريبية";try{localStorage.setItem("brand",JSON.stringify([n,l]))}catch(e){}}
+const GEN="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%2323a67f%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230a4a39%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2726%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M38%2017h24v21h21v24H62v21H38V62H17V38h21z%27%20fill%3D%27%23fff%27%20stroke%3D%27%23fff%27%20stroke-width%3D%274%27%20stroke-linejoin%3D%27round%27/%3E%3Cg%20transform%3D%27rotate%28-45%2050%2050%29%27%3E%3Crect%20x%3D%2729%27%20y%3D%2741%27%20width%3D%2742%27%20height%3D%2718%27%20rx%3D%279%27%20fill%3D%27%23e8b42a%27/%3E%3Cpath%20d%3D%27M38%2041h12v18H38a9%209%200%200%201%200-18z%27%20fill%3D%27%230f6b54%27/%3E%3C/g%3E%3C/svg%3E";let LOGO=GEN,PN="الصيدلية";
+function brand(n,l){PN=n||"الصيدلية";LOGO=l||GEN;document.getElementById("hl").src=LOGO;document.getElementById("phn").textContent=n||"بيانات تسجيل الدخول";try{localStorage.setItem("brand",JSON.stringify([n,l]))}catch(e){}}
 try{const b=JSON.parse(localStorage.getItem("brand"));b?brand(b[0],b[1]):brand()}catch(e){brand()}
 let DI=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DI=e;if(typeof me!=="undefined"&&me)render()});
