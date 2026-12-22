@@ -33,6 +33,7 @@ const bill=id=>X.billing.find(b=>b.pharmacy_id==id)||{};
 function fields(p){const i=p.id||0;return `<label>اسم الصيدلية<input id="n${i}" value="${esc(p.name)}"></label>
 <label>ينتهي الاشتراك (فاضي = مفتوح)<input type="date" id="d${i}" value="${p.expires_at||""}"></label>
 <label>أقصى عدد موظفين<input type="number" id="x${i}" value="${p.max_employees??""}" placeholder="مفتوح"></label>
+<label>أقصى عدد فروع<input type="number" id="y${i}" value="${p.max_branches??""}" placeholder="مفتوح"></label>
 <label>موبايل العميل<input type="tel" id="t${i}" value="${esc(bill(i).phone)}"></label>
 <label>سعر الاشتراك الشهري<input type="number" id="r${i}" value="${bill(i).price||""}"></label>
 <label>ملاحظات<textarea id="o${i}">${esc(bill(i).notes)}</textarea></label>`}
@@ -42,7 +43,7 @@ function card(p){const [,txt,col]=state(p);return `<a class="c" href="#${p.id}" 
 function page(p,D){const [,txt,col]=state(p),i=p.id,ph=String(bill(i).phone||"").replace(/\D/g,"").replace(/^0/,"20"),pays=X.payments.filter(y=>y.pharmacy_id==i);
 return `<div class="row"><button onclick="location.hash=''">رجوع لكل الصيدليات</button></div>
 <div class="c"><div style="display:flex;gap:10px;align-items:center">${logoImg(p)}<div class="g"><b>${esc(p.name)}</b></div><b style="color:var(${col})">${txt}</b></div>
-<p>${D.branches} فرع، ${D.staff.length} موظف، ${D.orders} طلب</p>
+<p>${D.branches} فرع${p.max_branches?" من "+p.max_branches:""}، ${D.staff.length} موظف${p.max_employees?" من "+p.max_employees:""}، ${D.orders} طلب</p>
 <div class="row"><button class="${p.active?"d":"p"}" onclick="toggle(${i})">${p.active?"إيقاف الصيدلية":"تشغيل الصيدلية"}</button>${ph?`<button onclick="window.open('https://wa.me/${ph}')">واتساب العميل</button>`:""}</div></div>
 <div class="c"><b>المدير العام</b>${D.staff.filter(g=>g.role=="gm").map(g=>`<label>الاسم<input id="gn${g.id}" value="${esc(g.name)}"></label><label>اسم المستخدم<input id="gu${g.id}" value="${esc(g.username)}" autocapitalize="off"></label><label>الموبايل<input id="gp${g.id}" type="tel" value="${esc(g.phone)}"></label><div class="row"><button class="p" onclick="gm(${i},'${g.id}')">حفظ المدير</button><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<p>مفيش مدير</p>"}</div>
 <div class="c"><b>بيانات الصيدلية</b>${fields(p)}<label>العنوان<input id="ad${i}" value="${esc(D.address)}"></label><label>اللوجو<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label><button class="p" onclick="save(${i})">حفظ البيانات</button></div>
@@ -70,6 +71,7 @@ async function save(i){
  if(!i){un=$("mu").value.trim().toLowerCase();pw=$("mp").value;if(!/^[a-z0-9._-]+$/.test(un)||pw.length<6)return alert("اسم المدير إنجليزي، وكلمة السر 6 حروف على الأقل")}
  const info=[$("t"+i).value,parseFloat($("r"+i).value)||0,$("o"+i).value];
  const r=await call("owner_save",{p_id:i||null,p_name:name,p_active:old?old.active:true,p_expires:$("d"+i).value||null,p_max:parseInt($("x"+i).value)||null});if(!r)return;
+ await call("owner_branches",{p_id:r.id,p_max:parseInt($("y"+i).value)||null});
  await call("owner_info",{p_id:r.id,p_phone:info[0],p_price:info[1],p_notes:info[2]});
  if(i)await call("owner_address",{p_id:i,p_address:$("ad"+i).value});
  if(!i){const t=supabase.createClient(U,K,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp"}});
