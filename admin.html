@@ -48,6 +48,7 @@ return `<div class="row"><button onclick="location.hash=''">رجوع لكل ال
 <div class="c"><b>المدير العام</b>${D.staff.filter(g=>g.role=="gm").map(g=>`<label>الاسم<input id="gn${g.id}" value="${esc(g.name)}"></label><label>اسم المستخدم<input id="gu${g.id}" value="${esc(g.username)}" autocapitalize="off"></label><label>الموبايل<input id="gp${g.id}" type="tel" value="${esc(g.phone)}"></label><div class="row"><button class="p" onclick="gm(${i},'${g.id}')">حفظ المدير</button><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<p>مفيش مدير</p>"}</div>
 <div class="c"><b>بيانات الصيدلية</b>${fields(p)}<label>العنوان<input id="ad${i}" value="${esc(D.address)}"></label><label>اللوجو<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label><button class="p" onclick="save(${i})">حفظ البيانات</button></div>
 <div class="c"><b>الاشتراك</b><div class="row"><input type="number" id="am${i}" placeholder="المبلغ" value="${bill(i).price||""}"><select id="mo${i}"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option></select><button class="p" onclick="pay(${i})">سجّل وجدّد</button></div>${pays.map(y=>`<small>${new Date(y.paid_at).toLocaleDateString("ar-EG")}: ${y.amount} جنيه (${y.months} شهر)</small><br>`).join("")||"<small>مفيش دفعات لسه</small>"}</div>
+<details class="c"><summary><b style="color:var(--bad)">منطقة الخطر</b></summary><p>الحذف والتصفير مفيهمش رجوع.</p><input id="wp${i}" type="password" placeholder="كلمة سر المالك" autocomplete="off"><div class="row"><button class="d" onclick="wipe(${i},false)">تصفير الصيدلية</button><button class="d" onclick="wipe(${i},true)">مسح الصيدلية</button></div><small>التصفير بيمسح البيانات والموظفين، ويسيب المدير العام والاشتراك.</small></details>
 <details class="c"><summary><b>الموظفين (${D.staff.length})</b></summary>${D.staff.map(g=>`<p>${esc(g.name)}<br><small>${ROLES[g.role]||esc(g.role)}، ${g.active?"نشط":"موقوف"}</small></p>`).join("")}</details>`}
 async function gm(i,u){if(await call("owner_manager",{p_id:i,p_user:u,p_name:$("gn"+u).value,p_username:$("gu"+u).value,p_phone:$("gp"+u).value})){alert("تم حفظ المدير ✅");show()}}
 function draw(){const q=L.filter(p=>p.name.includes(Q)&&(F=="all"||state(p)[0]==F||F=="stop"&&state(p)[0]=="end"));$("list").innerHTML=q.map(card).join("")||'<p>مفيش صيدليات هنا.</p>'}
@@ -61,11 +62,11 @@ async function show(){
  const cur=L.find(p=>p.id==location.hash.slice(1));
  if(cur){const d=await sb.rpc("owner_page",{p_id:cur.id});if(d.error){m.textContent=d.error.message;return}m.innerHTML=page(cur,d.data);return}
  m.innerHTML=`<input placeholder="ابحث باسم الصيدلية" value="${esc(Q)}" oninput="Q=this.value;draw()"><div class="tabs">${[["all","الكل"],["ok","شغالة"],["soon","قربت تنتهي"],["stop","متوقفة"]].map(([k,v])=>`<button class="${F==k?"on":""}" onclick="F='${k}';show()">${v}</button>`).join("")}</div>
-<details class="c"><summary><b>➕ إضافة صيدلية</b></summary>${fields({})}<input id="mu" placeholder="اسم مستخدم المدير (إنجليزي)" autocapitalize="off"><input id="mp" placeholder="كلمة سر المدير"><button class="p" onclick="save(0)">إضافة الصيدلية</button></details><div id="list"></div><div class="row"><button onclick="out()">خروج</button></div>`;draw()
+<details class="c"><summary><b>➕ إضافة صيدلية</b></summary>${fields({})}<input id="mu" placeholder="اسم مستخدم المدير (إنجليزي)" autocapitalize="off"><input id="mp" placeholder="كلمة سر المدير"><button class="p" onclick="save(0)">إضافة الصيدلية</button></details><div id="list"></div><details class="c"><summary><b>حسابي</b></summary><input id="me" placeholder="اسم مستخدم جديد (إنجليزي)" autocapitalize="off"><button class="p" onclick="rename()">تغيير اسم المستخدم</button><input id="np" type="password" placeholder="كلمة سر جديدة (10 حروف أو أكتر)" autocomplete="new-password"><button class="p" onclick="newpass()">تغيير كلمة السر</button></details><div class="row"><button onclick="out()">خروج</button></div>`;draw()
 }
 async function call(f,a){const {data,error}=await sb.rpc(f,a);if(error){alert(error.message);return null}return data??true}
 async function out(){await sb.auth.signOut();show()}
-async function login(){const {error}=await sb.auth.signInWithPassword({email:$("u").value.trim().toLowerCase()+"@drahem.app",password:$("p").value});if(error)return alert(error.message);show()}
+async function login(){const {error}=await sb.auth.signInWithPassword({email:$("u").value.trim().toLowerCase()+"@pharmacyhr.app",password:$("p").value});if(error)return alert(error.message);show()}
 async function save(i){
  const name=$("n"+i).value.trim(),old=L.find(p=>p.id==i);let un,pw;
  if(!i){un=$("mu").value.trim().toLowerCase();pw=$("mp").value;if(!/^[a-z0-9._-]+$/.test(un)||pw.length<6)return alert("اسم المدير إنجليزي، وكلمة السر 6 حروف على الأقل")}
@@ -75,7 +76,7 @@ async function save(i){
  await call("owner_info",{p_id:r.id,p_phone:info[0],p_price:info[1],p_notes:info[2]});
  if(i)await call("owner_address",{p_id:i,p_address:$("ad"+i).value});
  if(!i){const t=supabase.createClient(U,K,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp"}});
-  const s=await t.auth.signUp({email:un+"@drahem.app",password:pw,options:{data:{full_name:"مدير "+name,join_code:r.join_code}}});
+  const s=await t.auth.signUp({email:un+"@pharmacyhr.app",password:pw,options:{data:{full_name:"مدير "+name,join_code:r.join_code}}});
   if(s.error){alert("الصيدلية اتضافت، لكن المدير لأ: "+s.error.message);return show()}
   if(!await call("owner_set_manager",{p_user:s.data.user.id,p_pharmacy:r.id}))return show()}
  alert("تم الحفظ ✅");show()
@@ -88,6 +89,11 @@ async function pass(i,u){const p=prompt("كلمة السر الجديدة لـ "
 async function logo(i,f){if(!f)return;
  try{const b=await createImageBitmap(f),c=document.createElement("canvas"),k=256/Math.max(b.width,b.height);c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
   if(await call("owner_logo",{p_id:i,p_logo:c.toDataURL("image/png")}))show()}catch(e){alert("تعذر قراءة الصورة")}}
+async function rename(){const u=$("me").value.trim();if(u&&await call("owner_rename",{p_username:u})){alert("اتغير ✅ ادخل بالاسم الجديد");out()}}
+async function newpass(){const p=$("np").value;if(p.length<10)return alert("10 حروف على الأقل");const {error}=await sb.auth.updateUser({password:p});alert(error?error.message:"اتغيرت ✅");if(!error)$("np").value=""}
+async function wipe(i,del){const p=L.find(x=>x.id==i),pw=$("wp"+i).value;if(!pw)return alert("اكتب كلمة سر المالك");
+ if(!confirm((del?"مسح ":"تصفير ")+p.name+" نهائياً؟"))return;
+ if(await call("owner_wipe",{p_id:i,p_delete:del,p_pass:pw})){alert("تم ✅");if(del)location.hash="";else show()}}
 onhashchange=()=>{scrollTo(0,0);show()};
 show();
 </script></body></html>
