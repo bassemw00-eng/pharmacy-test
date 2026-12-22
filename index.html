@@ -926,7 +926,7 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.t){document.body.classList.remove("mo");tab=t.dataset.t;H.detail=null;O.id=null;O.form=null;RQ.id=null;RQ.form=null;PY.id=null;BE.id=null;BE.t=null;EV.id=null;EV.form=false;SEL.o.clear();SEL.q.clear();SEL.e.clear();return render()}
   if(t.dataset.del){const [tb,id]=t.dataset.del.split(":");const {error}=await sb.from(tb).delete().eq("id",id);if(error)return toast(error.message.indexOf("foreign")>-1?"لا يمكن الحذف لأنه مستخدم عند موظفين":error.message);await loadRef();return render()}
   const a=t.dataset.a;
-  if(a=="login"){let u=val("lu");if(u.indexOf("@")<0)u=u.toLowerCase()+"@drahem.app";const {error}=await sb.auth.signInWithPassword({email:u,password:$("lp").value});if(error)toast("خطأ في الدخول: "+error.message);else boot().catch(x=>toast("خطأ: "+x.message))}
+  if(a=="login"){let u=val("lu");if(u.indexOf("@")<0)u=u.toLowerCase()+"@pharmacyhr.app";const {error}=await sb.auth.signInWithPassword({email:u,password:$("lp").value});if(error)toast("خطأ في الدخول: "+error.message);else boot().catch(x=>toast("خطأ: "+x.message))}
   else if(a=="logout"){await pushOff();NAV={stack:[],cur:null,skip:false};if(ch){sb.removeChannel(ch);ch=null}unread=0;stopTrack();killMap();await sb.auth.signOut();me=null;render()}
   else if(a=="in"||a=="out")punch(a);
   else if(a=="rep")runRep();
@@ -1070,7 +1070,7 @@ document.addEventListener("click",async ev=>{
     if(!nm||!un||pw.length<6)return toast("اكتب الاسم واسم المستخدم وكلمة سر 6 أحرف على الأقل");
     const ph=await sb.from("pharmacies").select("join_code").single();if(ph.error)return toast(ph.error.message);
     const tmp=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp-signup"}});
-    const {data,error}=await tmp.auth.signUp({email:un.indexOf("@")>-1?un:un+"@drahem.app",password:pw,options:{data:{full_name:nm,join_code:ph.data.join_code}}});
+    const {data,error}=await tmp.auth.signUp({email:un.indexOf("@")>-1?un:un+"@pharmacyhr.app",password:pw,options:{data:{full_name:nm,join_code:ph.data.join_code}}});
     if(error||!data.user)return toast(error?error.message:"تعذر إنشاء الحساب");
     const e2=await sb.from("profiles").update({role:$("er").value,branch_id:+$("eb").value||null,shift_id:+$("es").value||null,active:true,field_ok:$("efo").value=="true",phone:val("eph")||null,username:un}).eq("id",data.user.id);
     if(e2.error)return toast(e2.error.message);
