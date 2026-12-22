@@ -36,15 +36,19 @@ function fields(p){const i=p.id||0;return `<label>اسم الصيدلية<input 
 <label>موبايل العميل<input type="tel" id="t${i}" value="${esc(bill(i).phone)}"></label>
 <label>سعر الاشتراك الشهري<input type="number" id="r${i}" value="${bill(i).price||""}"></label>
 <label>ملاحظات<textarea id="o${i}">${esc(bill(i).notes)}</textarea></label>`}
-function card(p){const [,txt,col]=state(p),d=days(p),i=p.id,ph=String(bill(i).phone||"").replace(/\D/g,"").replace(/^0/,"20"),pays=X.payments.filter(y=>y.pharmacy_id==i),mg=X.managers.filter(g=>g.pharmacy_id==i);
-return `<details class="c" id="c${i}"><summary>${p.logo_url?`<img class="lg" src="${esc(p.logo_url)}">`:`<span class="lg">${esc(p.name[0])}</span>`}<div class="g"><b>${esc(p.name)}</b><br><small>${p.employees} موظف${p.max_employees?" من "+p.max_employees:""}</small></div><b style="color:var(${col})">${txt}</b></summary>
-<div class="bar"><i style="width:${d===null?100:Math.max(0,Math.min(100,d/30*100))}%;background:var(${col})"></i></div>
-<h3>تسجيل دفعة وتجديد</h3><div class="row"><input type="number" id="am${i}" placeholder="المبلغ" value="${bill(i).price||""}"><select id="mo${i}"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option></select><button class="p" onclick="pay(${i})">سجّل</button></div>
-${pays.slice(0,5).map(y=>`<small>${new Date(y.paid_at).toLocaleDateString("ar-EG")}: ${y.amount} جنيه (${y.months} شهر)</small><br>`).join("")}
-<div class="row"><button class="${p.active?"d":"p"}" onclick="toggle(${i})">${p.active?"إيقاف الصيدلية":"تشغيل الصيدلية"}</button>${ph?`<button onclick="window.open('https://wa.me/${ph}')">واتساب العميل</button>`:""}</div>
-<h3>البيانات</h3>${fields(p)}<button class="p" onclick="save(${i})">حفظ البيانات</button>
-<h3>اللوجو</h3><input type="file" accept="image/*" onchange="logo(${i},this.files[0])">
-<h3>المدير</h3>${mg.map(g=>`<div class="row"><span>${esc(g.username)}</span><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<small>مفيش مدير</small>"}</details>`}
+const ROLES={gm:"مدير عام",courier:"مندوب",supervisor:"مشرف",pharmacist:"صيدلي",assistant:"مساعد",branch_manager:"مدير فرع",admin:"إداري",accountant:"محاسب",coder:"مكوّد"};
+const logoImg=p=>p.logo_url?`<img class="lg" src="${esc(p.logo_url)}">`:`<span class="lg">${esc(p.name[0])}</span>`;
+function card(p){const [,txt,col]=state(p);return `<a class="c" href="#${p.id}" style="display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none">${logoImg(p)}<div class="g"><b>${esc(p.name)}</b><br><small>${p.employees} موظف</small></div><b style="color:var(${col})">${txt}</b></a>`}
+function page(p,D){const [,txt,col]=state(p),i=p.id,ph=String(bill(i).phone||"").replace(/\D/g,"").replace(/^0/,"20"),pays=X.payments.filter(y=>y.pharmacy_id==i);
+return `<div class="row"><button onclick="location.hash=''">رجوع لكل الصيدليات</button></div>
+<div class="c"><div style="display:flex;gap:10px;align-items:center">${logoImg(p)}<div class="g"><b>${esc(p.name)}</b></div><b style="color:var(${col})">${txt}</b></div>
+<p>${D.branches} فرع، ${D.staff.length} موظف، ${D.orders} طلب</p>
+<div class="row"><button class="${p.active?"d":"p"}" onclick="toggle(${i})">${p.active?"إيقاف الصيدلية":"تشغيل الصيدلية"}</button>${ph?`<button onclick="window.open('https://wa.me/${ph}')">واتساب العميل</button>`:""}</div></div>
+<div class="c"><b>المدير العام</b>${D.staff.filter(g=>g.role=="gm").map(g=>`<label>الاسم<input id="gn${g.id}" value="${esc(g.name)}"></label><label>اسم المستخدم<input id="gu${g.id}" value="${esc(g.username)}" autocapitalize="off"></label><label>الموبايل<input id="gp${g.id}" type="tel" value="${esc(g.phone)}"></label><div class="row"><button class="p" onclick="gm(${i},'${g.id}')">حفظ المدير</button><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<p>مفيش مدير</p>"}</div>
+<div class="c"><b>بيانات الصيدلية</b>${fields(p)}<label>العنوان<input id="ad${i}" value="${esc(D.address)}"></label><label>اللوجو<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label><button class="p" onclick="save(${i})">حفظ البيانات</button></div>
+<div class="c"><b>الاشتراك</b><div class="row"><input type="number" id="am${i}" placeholder="المبلغ" value="${bill(i).price||""}"><select id="mo${i}"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option></select><button class="p" onclick="pay(${i})">سجّل وجدّد</button></div>${pays.map(y=>`<small>${new Date(y.paid_at).toLocaleDateString("ar-EG")}: ${y.amount} جنيه (${y.months} شهر)</small><br>`).join("")||"<small>مفيش دفعات لسه</small>"}</div>
+<details class="c"><summary><b>الموظفين (${D.staff.length})</b></summary>${D.staff.map(g=>`<p>${esc(g.name)}<br><small>${ROLES[g.role]||esc(g.role)}، ${g.active?"نشط":"موقوف"}</small></p>`).join("")}</details>`}
+async function gm(i,u){if(await call("owner_manager",{p_id:i,p_user:u,p_name:$("gn"+u).value,p_username:$("gu"+u).value,p_phone:$("gp"+u).value})){alert("تم حفظ المدير ✅");show()}}
 function draw(){const q=L.filter(p=>p.name.includes(Q)&&(F=="all"||state(p)[0]==F||F=="stop"&&state(p)[0]=="end"));$("list").innerHTML=q.map(card).join("")||'<p>مفيش صيدليات هنا.</p>'}
 async function show(){
  const {data:{session}}=await sb.auth.getSession();$("st").innerHTML="";
@@ -53,6 +57,8 @@ async function show(){
  if(er){m.innerHTML=`<div class="c">${esc(er.message)}<div class="row"><button onclick="show()">إعادة المحاولة</button><button onclick="out()">خروج</button></div></div>`;return}
  L=a.data;X=b.data;const mon=new Date().toISOString().slice(0,7);
  $("st").innerHTML=[["الصيدليات",L.length],["محتاجة تجديد",L.filter(p=>["soon","end"].includes(state(p)[0])).length],["الموظفين",L.reduce((s,p)=>s+p.employees,0)],["تحصيل الشهر",X.payments.filter(y=>y.paid_at.startsWith(mon)).reduce((s,y)=>s+ +y.amount,0)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join("");
+ const cur=L.find(p=>p.id==location.hash.slice(1));
+ if(cur){const d=await sb.rpc("owner_page",{p_id:cur.id});if(d.error){m.textContent=d.error.message;return}m.innerHTML=page(cur,d.data);return}
  m.innerHTML=`<input placeholder="ابحث باسم الصيدلية" value="${esc(Q)}" oninput="Q=this.value;draw()"><div class="tabs">${[["all","الكل"],["ok","شغالة"],["soon","قربت تنتهي"],["stop","متوقفة"]].map(([k,v])=>`<button class="${F==k?"on":""}" onclick="F='${k}';show()">${v}</button>`).join("")}</div>
 <details class="c"><summary><b>➕ إضافة صيدلية</b></summary>${fields({})}<input id="mu" placeholder="اسم مستخدم المدير (إنجليزي)" autocapitalize="off"><input id="mp" placeholder="كلمة سر المدير"><button class="p" onclick="save(0)">إضافة الصيدلية</button></details><div id="list"></div><div class="row"><button onclick="out()">خروج</button></div>`;draw()
 }
@@ -65,6 +71,7 @@ async function save(i){
  const info=[$("t"+i).value,parseFloat($("r"+i).value)||0,$("o"+i).value];
  const r=await call("owner_save",{p_id:i||null,p_name:name,p_active:old?old.active:true,p_expires:$("d"+i).value||null,p_max:parseInt($("x"+i).value)||null});if(!r)return;
  await call("owner_info",{p_id:r.id,p_phone:info[0],p_price:info[1],p_notes:info[2]});
+ if(i)await call("owner_address",{p_id:i,p_address:$("ad"+i).value});
  if(!i){const t=supabase.createClient(U,K,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp"}});
   const s=await t.auth.signUp({email:un+"@drahem.app",password:pw,options:{data:{full_name:"مدير "+name,join_code:r.join_code}}});
   if(s.error){alert("الصيدلية اتضافت، لكن المدير لأ: "+s.error.message);return show()}
@@ -79,5 +86,6 @@ async function pass(i,u){const p=prompt("كلمة السر الجديدة لـ "
 async function logo(i,f){if(!f)return;
  try{const b=await createImageBitmap(f),c=document.createElement("canvas"),k=256/Math.max(b.width,b.height);c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
   if(await call("owner_logo",{p_id:i,p_logo:c.toDataURL("image/png")}))show()}catch(e){alert("تعذر قراءة الصورة")}}
+onhashchange=()=>{scrollTo(0,0);show()};
 show();
 </script></body></html>
