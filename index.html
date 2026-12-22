@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>إدارة الصيدليات</title>
+<title>Pharmacy HR</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <meta name="theme-color" content="#0e1a17">
@@ -89,9 +89,9 @@ function showUpd(u){
   b.innerHTML='<span>فيه نسخة جديدة من التطبيق</span><span style="display:flex;gap:8px"><a href="'+u+'" target="_blank" rel="noopener" style="background:var(--ac);color:#fff;text-decoration:none;font-weight:600;border-radius:9px;padding:8px 14px">تحديث</a><button class="sec" onclick="UPDH=true;this.closest(\'#updbar\').remove()">لاحقاً</button></span>'
 }
 async function checkUpdate(){
-  if(true||UPDH||Date.now()-UPDT<6e5)return;UPDT=Date.now();
+  if(!IS_APK||UPDH||Date.now()-UPDT<6e5)return;UPDT=Date.now();
   try{
-    const r=await fetch("https://api.github.com/repos/bassemw00-eng/drahem-app/releases/latest");if(!r.ok)return;
+    const r=await fetch("https://api.github.com/repos/bassemw00-eng/pharmacy-test/releases/latest");if(!r.ok)return;
     const j=await r.json(),n=+((/apk-(\d+)/.exec(j.tag_name||"")||[])[1]||0),a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name));
     if(n&&a&&n>APPV)showUpd(a.browser_download_url)
   }catch(e){}
