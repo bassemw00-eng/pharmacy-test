@@ -1,44 +1,83 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة المالك</title>
-<style>body{font-family:sans-serif;background:#0e1a17;color:#eee;margin:0 auto;padding:14px;max-width:520px}.c{background:#162420;border:1px solid #2a3f38;border-radius:14px;padding:14px;margin-bottom:12px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #2a3f38;background:#0e1a17;color:#eee;margin:5px 0}button{background:#3cc79a;color:#06241a;font-weight:700}input[type=checkbox]{width:auto}</style></head><body>
-<h2>لوحة المالك</h2><div id="m"></div>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#12322b;--mute:#5d746e;--line:#d5e1dd;--main:#0f6b54;--ok:#177a4b;--warn:#a86400;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1815;--card:#142521;--ink:#e8f3ef;--mute:#93aca5;--line:#26403a;--main:#1d8a6c;--ok:#4bd095;--warn:#f0b04a;--bad:#ff8a80;color-scheme:dark}}
+body{font-family:Cairo,sans-serif;background:var(--bg);color:var(--ink);margin:0}
+.w{max-width:640px;margin:auto;padding:14px}
+header{background:var(--main);color:#fff;border-radius:0 0 22px 22px;padding:16px}
+header h1{margin:0;font-size:20px}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.st div{background:#ffffff1f;border-radius:12px;padding:8px 12px}.st b{display:block;font-size:24px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;box-sizing:border-box}
+input,textarea{width:100%;margin:4px 0}
+button{cursor:pointer;font-weight:600}button.p{background:var(--main);color:#fff;border-color:var(--main)}button.d{color:var(--bad)}
+.tabs,.row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tabs button.on{background:var(--ink);color:var(--bg)}
+.row>*{flex:1}
+details.c,.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+.lg{width:46px;height:46px;border-radius:12px;object-fit:cover;background:var(--line);display:grid;place-items:center;font-weight:800}
+.g{flex:1;min-width:0}small{color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%}
+h3{font-size:15px;margin:16px 0 4px;border-top:1px solid var(--line);padding-top:10px}
+</style></head><body><header><div class="w"><h1>لوحة المالك</h1><div class="st" id="st"></div></div></header><div class="w" id="m"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const U="https://ylzufveouivxejxblpje.supabase.co",K="sb_publishable_PkX2-tzIeWMjgvFzdlCKzw_RtYOhcX7";
 const sb=supabase.createClient(U,K,{auth:{storageKey:"owner-panel"}}),m=document.getElementById("m"),$=i=>document.getElementById(i);
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
-let list=[];
-const form=p=>{const i=p.id||0;return `<div class="c"><b>${p.id?esc(p.name)+" — "+p.employees+" موظف":"➕ صيدلية جديدة"}</b>
-<label>اسم الصيدلية<input id="n${i}" value="${esc(p.name)}"></label>
-<label>ينتهي الاشتراك يوم (فاضي = مفتوح)<input type="date" id="d${i}" value="${p.expires_at||""}"></label>
-<label>أقصى عدد موظفين (فاضي = مفتوح)<input type="number" id="x${i}" value="${p.max_employees??""}"></label>
-<label><input type="checkbox" id="a${i}" ${p.active===false?"":"checked"}> شغالة</label>
-${p.id?"":`<label>اسم مستخدم المدير (إنجليزي)<input id="mu" autocapitalize="off" autocomplete="off"></label><label>كلمة سر المدير<input id="mp" autocomplete="off"></label>`}
-<button onclick="save(${i})">حفظ</button>${p.id?`${p.logo_url?`<img src="${esc(p.logo_url)}" width="80">`:""}<label>لوجو الصيدلية<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label>`:""}</div>`};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let L=[],X={billing:[],payments:[],managers:[]},F="all",Q="";
+const days=p=>p.expires_at?Math.round((new Date(p.expires_at)-new Date(new Date().toLocaleDateString("en-CA")))/864e5):null;
+const state=p=>{const d=days(p);return !p.active?["stop","متوقفة","--bad"]:d!==null&&d<0?["end","منتهية","--bad"]:d!==null&&d<=7?["soon","باقي "+d+" يوم","--warn"]:["ok",d===null?"مفتوحة":"باقي "+d+" يوم","--ok"]};
+const bill=id=>X.billing.find(b=>b.pharmacy_id==id)||{};
+function fields(p){const i=p.id||0;return `<label>اسم الصيدلية<input id="n${i}" value="${esc(p.name)}"></label>
+<label>ينتهي الاشتراك (فاضي = مفتوح)<input type="date" id="d${i}" value="${p.expires_at||""}"></label>
+<label>أقصى عدد موظفين<input type="number" id="x${i}" value="${p.max_employees??""}" placeholder="مفتوح"></label>
+<label>موبايل العميل<input type="tel" id="t${i}" value="${esc(bill(i).phone)}"></label>
+<label>سعر الاشتراك الشهري<input type="number" id="r${i}" value="${bill(i).price||""}"></label>
+<label>ملاحظات<textarea id="o${i}">${esc(bill(i).notes)}</textarea></label>`}
+function card(p){const [,txt,col]=state(p),d=days(p),i=p.id,ph=String(bill(i).phone||"").replace(/\D/g,"").replace(/^0/,"20"),pays=X.payments.filter(y=>y.pharmacy_id==i),mg=X.managers.filter(g=>g.pharmacy_id==i);
+return `<details class="c" id="c${i}"><summary>${p.logo_url?`<img class="lg" src="${esc(p.logo_url)}">`:`<span class="lg">${esc(p.name[0])}</span>`}<div class="g"><b>${esc(p.name)}</b><br><small>${p.employees} موظف${p.max_employees?" من "+p.max_employees:""}</small></div><b style="color:var(${col})">${txt}</b></summary>
+<div class="bar"><i style="width:${d===null?100:Math.max(0,Math.min(100,d/30*100))}%;background:var(${col})"></i></div>
+<h3>تسجيل دفعة وتجديد</h3><div class="row"><input type="number" id="am${i}" placeholder="المبلغ" value="${bill(i).price||""}"><select id="mo${i}"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option></select><button class="p" onclick="pay(${i})">سجّل</button></div>
+${pays.slice(0,5).map(y=>`<small>${new Date(y.paid_at).toLocaleDateString("ar-EG")}: ${y.amount} جنيه (${y.months} شهر)</small><br>`).join("")}
+<div class="row"><button class="${p.active?"d":"p"}" onclick="toggle(${i})">${p.active?"إيقاف الصيدلية":"تشغيل الصيدلية"}</button>${ph?`<button onclick="window.open('https://wa.me/${ph}')">واتساب العميل</button>`:""}</div>
+<h3>البيانات</h3>${fields(p)}<button class="p" onclick="save(${i})">حفظ البيانات</button>
+<h3>اللوجو</h3><input type="file" accept="image/*" onchange="logo(${i},this.files[0])">
+<h3>المدير</h3>${mg.map(g=>`<div class="row"><span>${esc(g.username)}</span><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<small>مفيش مدير</small>"}</details>`}
+function draw(){const q=L.filter(p=>p.name.includes(Q)&&(F=="all"||state(p)[0]==F||F=="stop"&&state(p)[0]=="end"));$("list").innerHTML=q.map(card).join("")||'<p>مفيش صيدليات هنا.</p>'}
 async function show(){
- const {data:{session}}=await sb.auth.getSession();
- if(!session){m.innerHTML='<div class="c"><input id="u" placeholder="اسم المستخدم" autocapitalize="off"><input id="p" type="password" placeholder="كلمة السر"><button onclick="login()">دخول</button></div>';return}
- const {data,error}=await sb.rpc("owner_list");
- if(error){alert(error.message);await sb.auth.signOut();return show()}
- list=data;m.innerHTML=form({})+data.map(form).join("")+'<button onclick="sb.auth.signOut().then(show)">خروج</button>';
+ const {data:{session}}=await sb.auth.getSession();$("st").innerHTML="";
+ if(!session){m.innerHTML='<div class="c"><input id="u" placeholder="اسم المستخدم" autocapitalize="off"><input id="p" type="password" placeholder="كلمة السر"><button class="p" onclick="login()">دخول</button></div>';return}
+ const a=await sb.rpc("owner_list"),b=await sb.rpc("owner_extra"),er=a.error||b.error;
+ if(er){m.innerHTML=`<div class="c">${esc(er.message)}<div class="row"><button onclick="show()">إعادة المحاولة</button><button onclick="out()">خروج</button></div></div>`;return}
+ L=a.data;X=b.data;const mon=new Date().toISOString().slice(0,7);
+ $("st").innerHTML=[["الصيدليات",L.length],["محتاجة تجديد",L.filter(p=>["soon","end"].includes(state(p)[0])).length],["الموظفين",L.reduce((s,p)=>s+p.employees,0)],["تحصيل الشهر",X.payments.filter(y=>y.paid_at.startsWith(mon)).reduce((s,y)=>s+ +y.amount,0)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join("");
+ m.innerHTML=`<input placeholder="ابحث باسم الصيدلية" value="${esc(Q)}" oninput="Q=this.value;draw()"><div class="tabs">${[["all","الكل"],["ok","شغالة"],["soon","قربت تنتهي"],["stop","متوقفة"]].map(([k,v])=>`<button class="${F==k?"on":""}" onclick="F='${k}';show()">${v}</button>`).join("")}</div>
+<details class="c"><summary><b>➕ إضافة صيدلية</b></summary>${fields({})}<input id="mu" placeholder="اسم مستخدم المدير (إنجليزي)" autocapitalize="off"><input id="mp" placeholder="كلمة سر المدير"><button class="p" onclick="save(0)">إضافة الصيدلية</button></details><div id="list"></div><div class="row"><button onclick="out()">خروج</button></div>`;draw()
 }
+async function call(f,a){const {data,error}=await sb.rpc(f,a);if(error){alert(error.message);return null}return data??true}
+async function out(){await sb.auth.signOut();show()}
 async function login(){const {error}=await sb.auth.signInWithPassword({email:$("u").value.trim().toLowerCase()+"@drahem.app",password:$("p").value});if(error)return alert(error.message);show()}
 async function save(i){
- let un,pw;
+ const name=$("n"+i).value.trim(),old=L.find(p=>p.id==i);let un,pw;
  if(!i){un=$("mu").value.trim().toLowerCase();pw=$("mp").value;if(!/^[a-z0-9._-]+$/.test(un)||pw.length<6)return alert("اسم المدير إنجليزي، وكلمة السر 6 حروف على الأقل")}
- const {data,error}=await sb.rpc("owner_save",{p_id:i||null,p_name:$("n"+i).value.trim(),p_active:$("a"+i).checked,p_expires:$("d"+i).value||null,p_max:parseInt($("x"+i).value)||null});
- if(error)return alert(error.message);
- if(!i){
-  const t=supabase.createClient(U,K,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp"}});
-  const r=await t.auth.signUp({email:un+"@drahem.app",password:pw,options:{data:{full_name:"مدير "+$("n0").value,join_code:data.join_code}}});
-  const e=r.error||(await sb.rpc("owner_set_manager",{p_user:r.data.user.id,p_pharmacy:data.id})).error;
-  if(e){alert("الصيدلية اتضافت، لكن المدير لأ: "+e.message);return show()}
- }
- alert("تم ✅");show();
+ const info=[$("t"+i).value,parseFloat($("r"+i).value)||0,$("o"+i).value];
+ const r=await call("owner_save",{p_id:i||null,p_name:name,p_active:old?old.active:true,p_expires:$("d"+i).value||null,p_max:parseInt($("x"+i).value)||null});if(!r)return;
+ await call("owner_info",{p_id:r.id,p_phone:info[0],p_price:info[1],p_notes:info[2]});
+ if(!i){const t=supabase.createClient(U,K,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp"}});
+  const s=await t.auth.signUp({email:un+"@drahem.app",password:pw,options:{data:{full_name:"مدير "+name,join_code:r.join_code}}});
+  if(s.error){alert("الصيدلية اتضافت، لكن المدير لأ: "+s.error.message);return show()}
+  if(!await call("owner_set_manager",{p_user:s.data.user.id,p_pharmacy:r.id}))return show()}
+ alert("تم الحفظ ✅");show()
 }
-async function logo(i,f){
- if(!f)return;
+async function toggle(i){const p=L.find(p=>p.id==i);if(p.active&&!confirm("إيقاف "+p.name+"؟"))return;
+ if(await call("owner_save",{p_id:i,p_name:p.name,p_active:!p.active,p_expires:p.expires_at,p_max:p.max_employees}))show()}
+async function pay(i){const a=parseFloat($("am"+i).value),n=+$("mo"+i).value;if(!(a>=0))return alert("اكتب المبلغ");
+ if(confirm("تسجيل "+a+" جنيه وتجديد "+n+" شهر؟")&&await call("owner_pay",{p_id:i,p_amount:a,p_months:n}))show()}
+async function pass(i,u){const p=prompt("كلمة السر الجديدة لـ "+u);if(p&&await call("owner_password",{p_id:i,p_username:u,p_pass:p}))alert("اتغيرت ✅")}
+async function logo(i,f){if(!f)return;
  try{const b=await createImageBitmap(f),c=document.createElement("canvas"),k=256/Math.max(b.width,b.height);c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
-  const {error}=await sb.rpc("owner_logo",{p_id:i,p_logo:c.toDataURL("image/png")});if(error)return alert(error.message);alert("تم رفع اللوجو ✅");show()}catch(e){alert("تعذر قراءة الصورة")}
-}
+  if(await call("owner_logo",{p_id:i,p_logo:c.toDataURL("image/png")}))show()}catch(e){alert("تعذر قراءة الصورة")}}
 show();
 </script></body></html>
