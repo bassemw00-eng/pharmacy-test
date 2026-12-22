@@ -1,0 +1,39 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة المالك</title>
+<style>body{font-family:sans-serif;background:#0e1a17;color:#eee;margin:0 auto;padding:14px;max-width:520px}.c{background:#162420;border:1px solid #2a3f38;border-radius:14px;padding:14px;margin-bottom:12px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #2a3f38;background:#0e1a17;color:#eee;margin:5px 0}button{background:#3cc79a;color:#06241a;font-weight:700}input[type=checkbox]{width:auto}</style></head><body>
+<h2>لوحة المالك</h2><div id="m"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const U="https://ylzufveouivxejxblpje.supabase.co",K="sb_publishable_PkX2-tzIeWMjgvFzdlCKzw_RtYOhcX7";
+const sb=supabase.createClient(U,K,{auth:{storageKey:"owner-panel"}}),m=document.getElementById("m"),$=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+let list=[];
+const form=p=>{const i=p.id||0;return `<div class="c"><b>${p.id?esc(p.name)+" — "+p.employees+" موظف":"➕ صيدلية جديدة"}</b>
+<label>اسم الصيدلية<input id="n${i}" value="${esc(p.name)}"></label>
+<label>ينتهي الاشتراك يوم (فاضي = مفتوح)<input type="date" id="d${i}" value="${p.expires_at||""}"></label>
+<label>أقصى عدد موظفين (فاضي = مفتوح)<input type="number" id="x${i}" value="${p.max_employees??""}"></label>
+<label><input type="checkbox" id="a${i}" ${p.active===false?"":"checked"}> شغالة</label>
+${p.id?"":`<label>اسم مستخدم المدير (إنجليزي)<input id="mu" autocapitalize="off" autocomplete="off"></label><label>كلمة سر المدير<input id="mp" autocomplete="off"></label>`}
+<button onclick="save(${i})">حفظ</button></div>`};
+async function show(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){m.innerHTML='<div class="c"><input id="u" placeholder="اسم المستخدم" autocapitalize="off"><input id="p" type="password" placeholder="كلمة السر"><button onclick="login()">دخول</button></div>';return}
+ const {data,error}=await sb.rpc("owner_list");
+ if(error){alert(error.message);await sb.auth.signOut();return show()}
+ list=data;m.innerHTML=form({})+data.map(form).join("")+'<button onclick="sb.auth.signOut().then(show)">خروج</button>';
+}
+async function login(){const {error}=await sb.auth.signInWithPassword({email:$("u").value.trim().toLowerCase()+"@drahem.app",password:$("p").value});if(error)return alert(error.message);show()}
+async function save(i){
+ let un,pw;
+ if(!i){un=$("mu").value.trim().toLowerCase();pw=$("mp").value;if(!/^[a-z0-9._-]+$/.test(un)||pw.length<6)return alert("اسم المدير إنجليزي، وكلمة السر 6 حروف على الأقل")}
+ const {data,error}=await sb.rpc("owner_save",{p_id:i||null,p_name:$("n"+i).value.trim(),p_active:$("a"+i).checked,p_expires:$("d"+i).value||null,p_max:parseInt($("x"+i).value)||null});
+ if(error)return alert(error.message);
+ if(!i){
+  const t=supabase.createClient(U,K,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"tmp"}});
+  const r=await t.auth.signUp({email:un+"@drahem.app",password:pw,options:{data:{full_name:"مدير "+$("n0").value,join_code:data.join_code}}});
+  const e=r.error||(await sb.rpc("owner_set_manager",{p_user:r.data.user.id,p_pharmacy:data.id})).error;
+  if(e){alert("الصيدلية اتضافت، لكن المدير لأ: "+e.message);return show()}
+ }
+ alert("تم ✅");show();
+}
+show();
+</script></body></html>
