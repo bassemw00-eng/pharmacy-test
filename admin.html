@@ -13,7 +13,7 @@ const form=p=>{const i=p.id||0;return `<div class="c"><b>${p.id?esc(p.name)+" �
 <label>أقصى عدد موظفين (فاضي = مفتوح)<input type="number" id="x${i}" value="${p.max_employees??""}"></label>
 <label><input type="checkbox" id="a${i}" ${p.active===false?"":"checked"}> شغالة</label>
 ${p.id?"":`<label>اسم مستخدم المدير (إنجليزي)<input id="mu" autocapitalize="off" autocomplete="off"></label><label>كلمة سر المدير<input id="mp" autocomplete="off"></label>`}
-<button onclick="save(${i})">حفظ</button></div>`};
+<button onclick="save(${i})">حفظ</button>${p.id?`${p.logo_url?`<img src="${esc(p.logo_url)}" width="80">`:""}<label>لوجو الصيدلية<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label>`:""}</div>`};
 async function show(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session){m.innerHTML='<div class="c"><input id="u" placeholder="اسم المستخدم" autocapitalize="off"><input id="p" type="password" placeholder="كلمة السر"><button onclick="login()">دخول</button></div>';return}
@@ -34,6 +34,11 @@ async function save(i){
   if(e){alert("الصيدلية اتضافت، لكن المدير لأ: "+e.message);return show()}
  }
  alert("تم ✅");show();
+}
+async function logo(i,f){
+ if(!f)return;
+ try{const b=await createImageBitmap(f),c=document.createElement("canvas"),k=256/Math.max(b.width,b.height);c.width=b.width*k;c.height=b.height*k;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+  const {error}=await sb.rpc("owner_logo",{p_id:i,p_logo:c.toDataURL("image/png")});if(error)return alert(error.message);alert("تم رفع اللوجو ✅");show()}catch(e){alert("تعذر قراءة الصورة")}
 }
 show();
 </script></body></html>
