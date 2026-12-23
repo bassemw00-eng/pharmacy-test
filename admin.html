@@ -48,6 +48,9 @@ return `<div class="row"><button onclick="location.hash=''">رجوع لكل ال
 <div class="c"><b>المدير العام</b>${D.staff.filter(g=>g.role=="gm").map(g=>`<label>الاسم<input id="gn${g.id}" value="${esc(g.name)}"></label><label>اسم المستخدم<input id="gu${g.id}" value="${esc(g.username)}" autocapitalize="off"></label><label>الموبايل<input id="gp${g.id}" type="tel" value="${esc(g.phone)}"></label><div class="row"><button class="p" onclick="gm(${i},'${g.id}')">حفظ المدير</button><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<p>مفيش مدير</p>"}</div>
 <div class="c"><b>بيانات الصيدلية</b>${fields(p)}<label>العنوان<input id="ad${i}" value="${esc(D.address)}"></label><label>اللوجو<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label><button class="p" onclick="save(${i})">حفظ البيانات</button></div>
 <div class="c"><b>الاشتراك</b><div class="row"><input type="number" id="am${i}" placeholder="المبلغ" value="${bill(i).price||""}"><select id="mo${i}"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option></select><button class="p" onclick="pay(${i})">سجّل وجدّد</button></div>${pays.map(y=>`<small>${new Date(y.paid_at).toLocaleDateString("ar-EG")}: ${y.amount} جنيه (${y.months} شهر)</small><br>`).join("")||"<small>مفيش دفعات لسه</small>"}</div>
+<div class="c"><b>الشكل والألوان</b><label>اللون الأساسي<input type="color" id="tc${i}" value="${esc((p.theme||{}).c||"#0f7a5c")}" style="height:48px"></label>
+<div class="row"><select id="tm${i}">${opts([["","حسب الموبايل"],["light","فاتح"],["dark","غامق"]],(p.theme||{}).m)}</select><select id="tr${i}">${opts([["","حواف عادية"],["round","حواف مدورة"],["square","حواف حادة"]],(p.theme||{}).r)}</select></div>
+<div class="row"><button class="p" onclick="paint(${i})">حفظ الشكل</button><button onclick="paint(${i},true)">الشكل الأصلي</button></div></div>
 <details class="c"><summary><b style="color:var(--bad)">منطقة الخطر</b></summary><p>الحذف والتصفير مفيهمش رجوع.</p><input id="wp${i}" type="password" placeholder="كلمة سر المالك" autocomplete="off"><div class="row"><button class="d" onclick="wipe(${i},false)">تصفير الصيدلية</button><button class="d" onclick="wipe(${i},true)">مسح الصيدلية</button></div><small>التصفير بيمسح البيانات والموظفين، ويسيب المدير العام والاشتراك.</small></details>
 <details class="c"><summary><b>الموظفين (${D.staff.length})</b></summary>${D.staff.map(g=>`<p>${esc(g.name)}<br><small>${ROLES[g.role]||esc(g.role)}، ${g.active?"نشط":"موقوف"}</small></p>`).join("")}</details>`}
 async function gm(i,u){if(await call("owner_manager",{p_id:i,p_user:u,p_name:$("gn"+u).value,p_username:$("gu"+u).value,p_phone:$("gp"+u).value})){alert("تم حفظ المدير ✅");show()}}
@@ -94,6 +97,8 @@ async function newpass(){const p=$("np").value;if(p.length<10)return alert("10 �
 async function wipe(i,del){const p=L.find(x=>x.id==i),pw=$("wp"+i).value;if(!pw)return alert("اكتب كلمة سر المالك");
  if(!confirm((del?"مسح ":"تصفير ")+p.name+" نهائياً؟"))return;
  if(await call("owner_wipe",{p_id:i,p_delete:del,p_pass:pw})){alert("تم ✅");if(del)location.hash="";else show()}}
+const opts=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${k==(v||"")?"selected":""}>${t}</option>`).join("");
+async function paint(i,reset){const t=reset?{}:{c:$("tc"+i).value,m:$("tm"+i).value,r:$("tr"+i).value};if(await call("owner_theme",{p_id:i,p_theme:t})){alert("تم حفظ الشكل ✅");show()}}
 onhashchange=()=>{scrollTo(0,0);show()};
 show();
 </script></body></html>
