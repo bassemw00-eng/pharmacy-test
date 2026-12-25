@@ -45,6 +45,7 @@ return `<div class="row"><button onclick="location.hash=''">رجوع لكل ال
 <div class="c"><div style="display:flex;gap:10px;align-items:center">${logoImg(p)}<div class="g"><b>${esc(p.name)}</b></div><b style="color:var(${col})">${txt}</b></div>
 <p>${D.branches} فرع${p.max_branches?" من "+p.max_branches:""}، ${D.staff.length} موظف${p.max_employees?" من "+p.max_employees:""}، ${D.orders} طلب</p>
 <div class="row"><button class="${p.active?"d":"p"}" onclick="toggle(${i})">${p.active?"إيقاف الصيدلية":"تشغيل الصيدلية"}</button>${ph?`<button onclick="window.open('https://wa.me/${ph}')">واتساب العميل</button>`:""}</div></div>
+<div class="c"><b>الدعم الفني</b><p><small>ادخل التطبيق بصلاحية المدير العام، بنفس اسمك وكلمة سرك. ولما تخلص اخرج من هنا.</small></p><div class="row"><button class="p" onclick="enter(${i})">ادخل كمدير</button><button onclick="enter(null)">اخرج من الصيدلية</button></div></div>
 <div class="c"><b>المدير العام</b>${D.staff.filter(g=>g.role=="gm").map(g=>`<label>الاسم<input id="gn${g.id}" value="${esc(g.name)}"></label><label>اسم المستخدم<input id="gu${g.id}" value="${esc(g.username)}" autocapitalize="off"></label><label>الموبايل<input id="gp${g.id}" type="tel" value="${esc(g.phone)}"></label><div class="row"><button class="p" onclick="gm(${i},'${g.id}')">حفظ المدير</button><button onclick="pass(${i},'${esc(g.username)}')">تغيير كلمة السر</button></div>`).join("")||"<p>مفيش مدير</p>"}</div>
 <div class="c"><b>بيانات الصيدلية</b>${fields(p)}<label>العنوان<input id="ad${i}" value="${esc(D.address)}"></label><label>اللوجو<input type="file" accept="image/*" onchange="logo(${i},this.files[0])"></label><button class="p" onclick="save(${i})">حفظ البيانات</button></div>
 <div class="c"><b>الاشتراك</b><div class="row"><input type="number" id="am${i}" placeholder="المبلغ" value="${bill(i).price||""}"><select id="mo${i}"><option value="1">شهر</option><option value="3">3 شهور</option><option value="6">6 شهور</option><option value="12">سنة</option></select><button class="p" onclick="pay(${i})">سجّل وجدّد</button></div>${pays.map(y=>`<small>${new Date(y.paid_at).toLocaleDateString("ar-EG")}: ${y.amount} جنيه (${y.months} شهر)</small><br>`).join("")||"<small>مفيش دفعات لسه</small>"}</div>
@@ -99,6 +100,9 @@ async function wipe(i,del){const p=L.find(x=>x.id==i),pw=$("wp"+i).value;if(!pw)
  if(await call("owner_wipe",{p_id:i,p_delete:del,p_pass:pw})){alert("تم ✅");if(del)location.hash="";else show()}}
 const opts=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${k==(v||"")?"selected":""}>${t}</option>`).join("");
 async function paint(i,reset){const t=reset?{}:{c:$("tc"+i).value,m:$("tm"+i).value,r:$("tr"+i).value};if(await call("owner_theme",{p_id:i,p_theme:t})){alert("تم حفظ الشكل ✅");show()}}
+async function enter(i){if(!await call("owner_enter",{p_id:i}))return;
+ if(i===null)return alert("خرجت ✅");
+ if(confirm("تمام ✅ تفتح التطبيق دلوقتي؟"))location.href="index.html?s="+Date.now()}
 onhashchange=()=>{scrollTo(0,0);show()};
 show();
 </script></body></html>
